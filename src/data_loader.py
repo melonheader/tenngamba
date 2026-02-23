@@ -114,7 +114,16 @@ class TennisDataLoader:
         # Filter out matches with invalid complexity
         df = df[df['complexity'] > 0]
         
+        # Add age processing
+        df['winner_age'] = df['winner_age'].fillna(df['winner_age'].median())
+        df['loser_age'] = df['loser_age'].fillna(df['loser_age'].median())
+        
+        # Normalize ages: center at 25 (typical peak), scale unit is 10 years
+        df['winner_age_norm'] = (df['winner_age'] - 25.0) / 10.0
+        df['loser_age_norm'] = (df['loser_age'] - 25.0) / 10.0
+        
         print(f"After preprocessing: {len(df)} matches, {len(valid_players)} players")
+        print(f"  Age range: {df['winner_age'].min():.1f} - {df['winner_age'].max():.1f} years")
         
         self.matches_df = df
         return df
@@ -200,12 +209,16 @@ class TennisDataLoader:
         df['player_a_idx'] = df['winner_id'].map(self.player_id_to_idx)
         df['player_b_idx'] = df['loser_id'].map(self.player_id_to_idx)
         df['winner_is_a'] = 1  # Winner is always player A in this setup
+        df['age_a'] = df['winner_age_norm']  # Player A's normalized age
+        df['age_b'] = df['loser_age_norm']    # Player B's normalized age
         
         # Also create reversed version (loser as player A) for data augmentation
         df_reversed = df.copy()
         df_reversed['player_a_idx'] = df['player_b_idx']
         df_reversed['player_b_idx'] = df['player_a_idx']
         df_reversed['winner_is_a'] = 0
+        df_reversed['age_a'] = df['loser_age_norm']  # Reversed: loser is now A
+        df_reversed['age_b'] = df['winner_age_norm']  # Reversed: winner is now B
         
         # Combine both versions
         final_df = pd.concat([df, df_reversed], ignore_index=True)

@@ -17,6 +17,8 @@ class TennisMatchDataset(Dataset):
                 - surface_encoded: Surface type (0=Hard, 1=Clay, 2=Grass, 3=Carpet)
                 - court_type: Court type (0=Outdoor, 1=Indoor)
                 - complexity_norm: Complexity class (0=quick, 1=normal, 2=long, 3=very long)
+                - age_a: Normalized age of player A
+                - age_b: Normalized age of player B
         """
         self.data = dataframe.reset_index(drop=True)
         
@@ -27,6 +29,8 @@ class TennisMatchDataset(Dataset):
         self.surface = torch.tensor(self.data['surface_encoded'].values, dtype=torch.long)
         self.court = torch.tensor(self.data['court_type'].values, dtype=torch.long)
         self.complexity = torch.tensor(self.data['complexity_norm'].values, dtype=torch.long)  # Class indices
+        self.age_a = torch.tensor(self.data['age_a'].values, dtype=torch.float32)
+        self.age_b = torch.tensor(self.data['age_b'].values, dtype=torch.float32)
     
     def __len__(self) -> int:
         return len(self.data)
@@ -38,7 +42,9 @@ class TennisMatchDataset(Dataset):
             'winner': self.winner[idx],
             'surface': self.surface[idx],
             'court': self.court[idx],
-            'complexity': self.complexity[idx]
+            'complexity': self.complexity[idx],
+            'age_a': self.age_a[idx],
+            'age_b': self.age_b[idx]
         }
 
 

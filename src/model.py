@@ -51,7 +51,7 @@ class TennisMatchModel(nn.Module):
         self.norm1 = nn.LayerNorm(token_dim)
         self.norm2 = nn.LayerNorm(token_dim)
 
-        self.dropout = nn.Dropout(0.1)
+        self.dropout = nn.Dropout(0.3)  # Increased from 0.1 to combat overfitting
         self.winner_head = nn.Linear(token_dim, 1)
         # Complexity is now categorical: 0-18 games, 19-24, 25-30, 31+ (4 classes)
         self.complexity_head = nn.Linear(2 * token_dim, 4)
@@ -88,7 +88,7 @@ class TennisMatchModel(nn.Module):
         # Scaled dot-product attention (efficient fused implementation)
         attn_output = F.scaled_dot_product_attention(
             q, k, v,
-            dropout_p=0.1 if self.training else 0.0,
+            dropout_p=0.3 if self.training else 0.0,  # Increased from 0.1
             is_causal=False
         )
         

@@ -22,7 +22,8 @@ class TennisMatchTrainer(pl.LightningModule):
         self.weight_decay = weight_decay
 
         self.bce_loss = nn.BCEWithLogitsLoss()
-        self.ce_loss = nn.CrossEntropyLoss()  # For categorical complexity
+        # Add label smoothing to prevent overconfident predictions
+        self.ce_loss = nn.CrossEntropyLoss(label_smoothing=0.1)
 
         # Winner prediction metrics
         self.train_winner_acc = BinaryAccuracy()
@@ -49,7 +50,9 @@ class TennisMatchTrainer(pl.LightningModule):
         outputs = self.model(
             batch['player_a'], batch['player_b'],
             F.one_hot(batch['surface'], num_classes=4).float(),
-            F.one_hot(batch['court'], num_classes=2).float()
+            F.one_hot(batch['court'], num_classes=2).float(),
+            batch['age_a'],  # Player A age
+            batch['age_b']   # Player B age
         )
 
         winner_logit = outputs['winner_logit']
@@ -82,7 +85,9 @@ class TennisMatchTrainer(pl.LightningModule):
         outputs = self.model(
             batch['player_a'], batch['player_b'],
             F.one_hot(batch['surface'], num_classes=4).float(),
-            F.one_hot(batch['court'], num_classes=2).float()
+            F.one_hot(batch['court'], num_classes=2).float(),
+            batch['age_a'],  # Player A age
+            batch['age_b']   # Player B age
         )
 
         winner_logit = outputs['winner_logit']
@@ -221,15 +226,15 @@ class TennisMatchTrainer(pl.LightningModule):
         optimizer = torch.optim.AdamW(
             self.parameters(), 
             lr=self.lr,
-            weight_decay=self.weight_decay
+            weight_decay=self.weight_decay  # Use higher weight_decay to combat overfitting
         )
         
-        # Learning rate scheduler
+        # Learning rate scheduler - reduce patience to stop overfitting earlier
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
             optimizer,
             mode='min',
             factor=0.5,
-            patience=5
+            patience=3  # Reduced from 5 to adapt faster
         )
         
         return {
@@ -242,7 +247,12 @@ class TennisMatchTrainer(pl.LightningModule):
             }
         }
     
-    def predict_match(self, player_a_idx, player_b_idx, surface, court, n_samples=30):
+    def on_before_optimizer_step(self, optimizer):
+        """Clip gradients to prevent exploding gradients"""
+        # Gradient clipping helps with training stability
+        torch.nn.utils.clip_grad_norm_(self.parameters(), max_norm=1.0)
+    
+    def predict_match(self, player_a_idx, player_b_idx, surface, court, age_a=0.0, age_b=0.0, n_samples=30):
         """Make a prediction for a single match with uncertainty estimation
         
         Args:
@@ -250,6 +260,8 @@ class TennisMatchTrainer(pl.LightningModule):
             player_b_idx: Index of player B
             surface: Surface type (0=Hard, 1=Clay, 2=Grass, 3=Carpet)
             court: Court type (0=Outdoor, 1=Indoor)
+            age_a: Normalized age of player A (default 0.0 = 25 years old)
+            age_b: Normalized age of player B (default 0.0 = 25 years old)
             n_samples: Number of MC dropout samples for uncertainty (default: 30)
         
         Returns:
@@ -260,11 +272,13 @@ class TennisMatchTrainer(pl.LightningModule):
         pb = torch.tensor([player_b_idx], dtype=torch.long)
         surf = F.one_hot(torch.tensor([surface]), num_classes=4).float()  # 4 surfaces
         ct = F.one_hot(torch.tensor([court]), num_classes=2).float()
+        age_a_t = torch.tensor([age_a], dtype=torch.float32)
+        age_b_t = torch.tensor([age_b], dtype=torch.float32)
         
         # Standard prediction (without dropout)
         self.eval()
         with torch.no_grad():
-            outputs = self.model(pa, pb, surf, ct)
+            outputs = self.model(pa, pb, surf, ct, age_a_t, age_b_t)
             winner_prob_mean = torch.sigmoid(outputs['winner_logit']).item()
             complexity_probs_mean = torch.softmax(outputs['complexity_logits'], dim=-1).squeeze().cpu().numpy()
         
@@ -275,7 +289,7 @@ class TennisMatchTrainer(pl.LightningModule):
         
         with torch.no_grad():
             for _ in range(n_samples):
-                outputs = self.model(pa, pb, surf, ct)
+                outputs = self.model(pa, pb, surf, ct, age_a_t, age_b_t)
                 winner_probs.append(torch.sigmoid(outputs['winner_logit']).item())
                 complexity_dists.append(torch.softmax(outputs['complexity_logits'], dim=-1).squeeze().cpu().numpy())
         

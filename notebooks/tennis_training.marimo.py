@@ -70,7 +70,6 @@ def _():
 def _(mo):
     mo.md("""
     ---
-    ## 1️⃣ Data Configuration
     """)
     return
 
@@ -148,13 +147,6 @@ def _(
     **Complexity Distribution:** {', '.join([f"{complexity_labels[k]}: {v:,}" for k, v in data_stats['complexity_dist'].items()])}
     """)
     return data_loader, full_df
-
-
-@app.cell(hide_code=True)
-def _(data_loader, mo):
-    mo.stop(not data_loader)
-    mo.md("---\n## 2️⃣ Model Configuration & Training")
-    return
 
 
 @app.cell

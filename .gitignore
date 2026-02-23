@@ -15,6 +15,7 @@ data/
 # models
 checkpoints/
 models/
+logs/
 
 # notes
 NOTES.md
