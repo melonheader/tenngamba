@@ -18,3 +18,6 @@ models/
 
 # notes
 NOTES.md
+
+# local notebook session state
+notebooks/__marimo__/

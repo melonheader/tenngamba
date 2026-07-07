@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=2.4.2",
     "openpyxl>=3.1.5",
     "pandas>=3.0.0",
+    "pyarrow>=21.0.0",
     "pytest>=9.0.2",
     "pyzmq>=27.1.0",
     "ruff>=0.15.0",
@@ -21,6 +22,36 @@ dependencies = [
     "torchmetrics>=1.8.2",
     "torchvision>=0.25.0",
     "xlrd>=2.0.2",
+]
+
+[project.scripts]
+build-tennis-dataset = "src.dataset_build:main"
+tennis-dataset = "src.dataset_build:main"
+build-research-features = "src.research_features:main"
+run-research-baselines = "src.research_baselines:main"
+build-lm-point-examples = "src.lm_dataset:main"
+build-event-dataset = "src.event_dataset:main"
+build-qwen-dataset = "src.qwen_dataset:main"
+build-qwen-features = "src.qwen_features:main"
+evaluate-qwen-lora = "src.qwen_eval:main"
+train-event-encoder = "src.event_encoder:main"
+train-text-history-cross-encoder = "src.text_history_cross_encoder:main"
+train-text-history-embedding-matchup = "src.text_history_embedding_matchup:main"
+train-text-history-snapshot-matchup = "src.text_history_snapshot_matchup:main"
+run-text-history-potential-probe = "src.text_history_potential:main"
+train-text-history-star-excluded = "src.text_history_star_excluded:main"
+build-event-embedding-features = "src.event_embedding_features:main"
+run-research-fusion = "src.research_fusion:main"
+run-research-ablation = "src.research_ablation:main"
+prepare-qwen-lora = "src.qwen_lora:main"
+train-qwen-history-embedding-matchup = "src.qwen_history_embeddings:main"
+
+[project.optional-dependencies]
+qwen = [
+    "accelerate>=1.14.0",
+    "datasets>=5.0.0",
+    "peft>=0.19.1",
+    "transformers>=5.12.1",
 ]
 
 [tool.uv.sources]
